@@ -1,0 +1,10 @@
+{
+  "name": "Text Cleaner Pro",
+  "short_name": "Cleaner Pro",
+  "description": "Clean text from PDFs, emails & web pages. Fix line breaks, spaces, URLs, and smart quotes.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f0f14",
+  "theme_color": "#5b5eff",
+  "icons": []
+}

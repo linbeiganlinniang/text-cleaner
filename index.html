@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Text Cleaner Pro</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,sans-serif;background:#0f0f14;color:#eee;min-height:100vh}
+header{background:#1a1a2e;padding:16px;text-align:center;border-bottom:2px solid #5b5eff}
+header h1{font-size:1.3em;color:#5b5eff}
+.controls{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#16162a;justify-content:center}
+.btn{padding:10px 16px;border:none;border-radius:8px;font-size:0.9em;cursor:pointer;font-weight:600;transition:.2s}
+.btn-primary{background:#5b5eff;color:#fff}
+.btn-secondary{background:#2a2a3e;color:#ccc}
+.btn-warn{background:#cc3300;color:#fff}
+.btn:active{transform:scale(0.96)}
+textarea{width:100%;height:45vh;background:#1a1a2e;border:none;color:#eee;padding:16px;font-size:1em;resize:none;font-family:monospace}
+textarea:focus{outline:2px solid #5b5eff}
+.stats{display:flex;justify-content:space-around;padding:8px;background:#16162a;font-size:0.8em;color:#888}
+.footer{padding:12px;text-align:center;font-size:0.75em;color:#555}
+.badge{display:inline-block;background:#5b5eff22;color:#5b5eff;padding:2px 8px;border-radius:4px;font-size:0.85em}
+.history-btn{position:fixed;bottom:20px;right:20px;width:48px;height:48px;border-radius:50%;background:#5b5eff;color:#fff;border:none;font-size:1.5em;cursor:pointer;box-shadow:0 4px 16px rgba(91,94,255,0.4)}
+.history-btn:active{transform:scale(0.9)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧹 Text Cleaner Pro</h1>
+</header>
+
+<div class="controls">
+  <button class="btn btn-primary" onclick="clean('all')">✨ Clean All</button>
+  <button class="btn btn-secondary" onclick="clean('url')">🔗 Fix URLs</button>
+  <button class="btn btn-secondary" onclick="clean('lines')">📏 Fix Lines</button>
+  <button class="btn btn-secondary" onclick="clean('spaces')">␣ Fix Spaces</button>
+  <button class="btn btn-secondary" onclick="clean('smartQuotes')">❝ Smart Quotes</button>
+  <button class="btn btn-warn" onclick="clearAll()">🗑 Clear</button>
+</div>
+
+<textarea id="input" placeholder="Paste text here... (PDF, email, website, etc.)"></textarea>
+<textarea id="output" placeholder="Cleaned text will appear here..." readonly></textarea>
+
+<div class="stats">
+  <span>Input: <b id="inChars">0</b> chars</span>
+  <span>Output: <b id="outChars">0</b> chars</span>
+  <span>Saved: <b id="saved">0</b> chars</span>
+  <span class="badge" id="mode">ready</span>
+</div>
+
+<div class="footer">
+  Text Cleaner Pro · Clean text from PDFs, emails & web pages · No ads, offline-ready
+</div>
+
+<button class="history-btn" onclick="showHistory()" title="History">📋</button>
+
+<script>
+// ── Core Cleaning Functions ──
+const cleaners = {
+  spaces: t => t.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(),
+  lines: t => t.replace(/(\S)\n(\S)/g, '$1 $2').replace(/\n{2,}/g, '\n\n'),
+  url: t => t.replace(/https?:\/\/[^\s<>"{}|\\^`[\]]+/g, m => decodeURIComponent(m).replace(/\?.+$/, '')),
+  smartQuotes: t => t.replace(/[""]/g, '"').replace(/['']/g, "'").replace(/[–—]/g, '-').replace(/…/g, '...'),
+  pdf: t => t.replace(/(\w)-\n(\w)/g, '$1$2').replace(/[^\S\n]+/g, ' ').replace(/[^\x20-\x7E\u00A0-\u00FF\u4e00-\u9fff\u3000-\u303f]/g, ''),
+  email: t => t.replace(/^>[^\n]*\n/gm, '').replace(/On .+ wrote:/gi, '').replace(/\n{3,}/g, '\n\n'),
+  bullet: t => t.replace(/[•●○]/g, '-').replace(/[✓✔]/g, '[x]'),
+}
+
+// ── Clean Action ──
+function clean(mode) {
+  const input = document.getElementById('input').value
+  let result = input
+  
+  if (mode === 'all') {
+    result = cleaners.spaces(result)
+    result = cleaners.lines(result)
+    result = cleaners.url(result)
+    result = cleaners.smartQuotes(result)
+    result = cleaners.pdf(result)
+    result = cleaners.email(result)
+  } else if (cleaners[mode]) {
+    result = cleaners[mode](result)
+  }
+  
+  document.getElementById('output').value = result
+  updateStats()
+  document.getElementById('mode').textContent = mode
+  saveToHistory(input, result)
+}
+
+function clearAll() {
+  document.getElementById('input').value = ''
+  document.getElementById('output').value = ''
+  updateStats()
+  document.getElementById('mode').textContent = 'cleared'
+}
+
+function updateStats() {
+  const il = document.getElementById('input').value.length
+  const ol = document.getElementById('output').value.length
+  document.getElementById('inChars').textContent = il
+  document.getElementById('outChars').textContent = ol
+  document.getElementById('saved').textContent = il - ol
+}
+
+// ── History ──
+let history = JSON.parse(localStorage.getItem('textCleanerHistory') || '[]')
+
+function saveToHistory(input, result) {
+  if (!input.trim()) return
+  history.unshift({
+    time: new Date().toLocaleString(),
+    input: input.substring(0, 200),
+    output: result.substring(0, 200),
+    saved: input.length - result.length
+  })
+  if (history.length > 50) history = history.slice(0, 50)
+  localStorage.setItem('textCleanerHistory', JSON.stringify(history))
+}
+
+function showHistory() {
+  let h = '📋 Cleaning History\n\n'
+  history.slice(0, 10).forEach((item, i) => {
+    h += `${i+1}. [${item.time}] Saved ${item.saved} chars\n`
+    h += `   "${item.input.substring(0, 60)}..."\n\n`
+  })
+  if (!history.length) h = 'No history yet. Start cleaning!'
+  alert(h)
+}
+
+// ── Live preview on input ──
+document.getElementById('input').addEventListener('input', updateStats)
+
+// ── Keyboard shortcuts ──
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); clean('all') }
+  if (e.ctrlKey && e.key === 'l') { e.preventDefault(); clearAll() }
+})
+
+updateStats()
+</script>
+</body>
+</html>
